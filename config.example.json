@@ -1,0 +1,11 @@
+{
+  "sessions": [
+    {
+      "name": "日常",
+      "cwd": "/absolute/path/to/your-project",
+      "platform": "dingtalk",
+      "kind": "dm",
+      "target": "替换为本人的钉钉员工userid"
+    }
+  ]
+}

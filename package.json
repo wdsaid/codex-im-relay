@@ -1,0 +1,28 @@
+{
+  "name": "codex-im-relay",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.16"
+  },
+  "scripts": {
+    "start": "node src/cli.mjs serve",
+    "terminal": "node src/cli.mjs terminal",
+    "check": "node src/cli.mjs check",
+    "test": "node --test test/*.test.mjs",
+    "discover": "node src/cli.mjs discover",
+    "test:codex": "node test/live-codex.mjs",
+    "retry": "node src/cli.mjs retry",
+    "bind:desktop": "node src/cli.mjs bind-desktop",
+    "test:groups": "node test/live-groups.mjs",
+    "test:desktop": "node test/live-desktop.mjs",
+    "service:install": "node src/cli.mjs install-mac-service",
+    "doctor": "node src/cli.mjs doctor"
+  },
+  "dependencies": {
+    "@larksuiteoapi/node-sdk": "1.77.0",
+    "dingtalk-stream": "2.1.5",
+    "ws": "8.23.0"
+  }
+}
