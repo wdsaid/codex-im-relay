@@ -51,6 +51,30 @@ async function permissionOptions(relay,route) {
   return options;
 }
 
+export async function sessionMetrics(relay,route) {
+  let thread;
+  try {
+    ({thread}=await relay.rpc.request('thread/read',{threadId:route.id},2500));
+    if(thread.id!==route.id) thread=undefined;
+  } catch { /* Cards can still be delivered while history is unavailable. */ }
+  const saved=route.desktopThreadId?null:relay.db.prepare(
+    'SELECT (SELECT model FROM relay_model WHERE k=?) AS model,(SELECT effort FROM relay_settings WHERE k=?) AS effort'
+  ).get(route.key,route.key);
+  const model=saved?.model || thread?.model || '待上报';
+  const effort=saved?.effort || thread?.reasoningEffort;
+  let usage=relay.usage.get(route.id);
+  if(!usage?.last && thread) usage=await recordedSettings(thread,true);
+  const used=usage?.last?.totalTokens,limit=usage?.modelContextWindow;
+  const number=n=>Number.isSafeInteger(n) && n>=0?n.toLocaleString('en-US'):'待上报';
+  const percent=Number.isSafeInteger(used) && used>=0 && Number.isSafeInteger(limit) && limit>0
+    ? '（'+(used*100/limit).toFixed(1)+'%）':'（占比待上报）';
+  const effortLabel=levels[effort] || effort || '待上报';
+  const compact=n=>Number.isSafeInteger(n) && n>=1000 ? Number((n/1000).toFixed(1))+'k' : number(n);
+  const footer=model+' · 思考 '+effortLabel+' · 上下文 '+compact(used)+'/'+compact(limit)+percent;
+  return {footer,settings:'模型 '+model+' · 思考程度 '+effortLabel,
+    context:'上下文 '+number(used)+' / '+number(limit)+' tokens'+percent};
+}
+
 export async function sessionSettings(relay,route,command,sender,msgId) {
   if(sender!==(route.kind==='dm'?route.target:route.owner)) return '仅会话所有者可以设置。';
   const [word,...parts]=command.trim().split(/\s+/);

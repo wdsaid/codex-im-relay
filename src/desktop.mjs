@@ -1,3 +1,6 @@
+import { DatabaseSync } from 'node:sqlite';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { queueAnswer } from './dingtalk-output.mjs';
 import { execFile } from 'node:child_process';
 import { realpathSync } from 'node:fs';
@@ -12,6 +15,23 @@ export async function enqueueDesktop(bin, threadId, body) {
   // Never resume here: the desktop owns the live thread, its tools and its approvals.
   // The single argv entry preserves newlines and treats leading hyphens as message text.
   await exec(bin, ['queue','--thread',threadId,'--message='+body], {env:codexEnv(), timeout:20000, maxBuffer:1024*1024});
+}
+
+// Wake the desktop owner only while the original dispatch is still in its queue.
+// Opening the chat never creates a second message, even after a service restart.
+export async function wakeDispatcher(thread, requests, options={}) {
+  if(process.platform!=='darwin' || !THREAD_ID.test(thread) || !requests.length) return;
+  const dir=process.env.CODEX_SQLITE_HOME || process.env.CODEX_HOME || join(homedir(),'.codex');
+  const db=new DatabaseSync(options.queueFile || join(dir,'queue_1.sqlite'),{readOnly:true});
+  let pending;
+  try {
+    pending=db.prepare('SELECT payload_json FROM queued_items WHERE thread_id=?').all(thread)
+      .some(row=>requests.some(id=>row.payload_json.includes(id)));
+  } finally {db.close();}
+  if(pending) {
+    const open=options.open || (id=>exec('/usr/bin/open',['-g','codex://threads/'+id],{timeout:5000}));
+    await open(thread);
+  }
 }
 
 export async function checkDesktopThread(rpc, threadId, cwd) {

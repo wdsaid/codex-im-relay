@@ -1,7 +1,7 @@
 import { readOutput,uploadDingFile } from './dingtalk-output.mjs';
 import { DWClient, TOPIC_CARD, TOPIC_ROBOT } from 'dingtalk-stream';
 import * as Lark from '@larksuiteoapi/node-sdk';
-import { deliverBody,displayCard } from './dingtalk-cards.mjs';
+import { deliverBody,displayCard,withSessionMetrics } from './dingtalk-cards.mjs';
 import { groupTitle } from './dingtalk-groups.mjs';
 import { dingContent } from './dingtalk-content.mjs';
 import { FeishuHub } from './feishu-hub.mjs';
@@ -65,6 +65,7 @@ export function dingChannel(env, post = dingPost) {
   }
   return {
     async sendCard(route,id,card,update=false) {
+      if(this.sessionMetrics && route.id) card=withSessionMetrics(card,await this.sessionMetrics(route));
       const data=update ? {outTrackId:id,cardData:{cardParamMap:card.params},cardUpdateOptions:{updateCardDataByKey:true}} :
         deliverBody(route,env.DINGTALK_ROBOT_CODE || clientId,id,card);
       const result=await post('/v1.0/card/instances'+(update?'':'/createAndDeliver'),data,await accessToken(),update?'PUT':'POST');

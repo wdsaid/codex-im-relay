@@ -142,8 +142,17 @@ export class DingGroups {
       .get(this.scope,Date.now()-120000));
   }
 
-  async dispatchLaunch(enqueue) {
+  async dispatchLaunch(enqueue, wake) {
     if(!this.settings.dispatcherThreadId) return;
+    if(wake && Date.now()>=(this.nextDispatcherCheck || 0)) {
+      const pending=this.db.prepare(`SELECT request FROM ding_sidebar_launch
+        WHERE scope=? AND chat IS NULL AND submitted>0 AND submitted<=?`).all(this.scope,Date.now()-5000);
+      this.nextDispatcherCheck=Date.now()+(pending.length?30000:5000);
+      if(pending.length) {
+        try {await wake(this.settings.dispatcherThreadId,pending.map(job=>job.request));}
+        catch { console.error('接单桌面暂未唤醒，将核对原队列并重试'); }
+      }
+    }
     const delayed=this.db.prepare(`SELECT s.* FROM ding_sidebar_launch s WHERE scope=? AND chat IS NULL AND dm IS NOT NULL
       AND submitted>0 AND submitted<=? AND NOT EXISTS(SELECT 1 FROM outbox WHERE k=s.dm AND event='sidebar-wait:'||s.request) LIMIT 1`).get(this.scope,Date.now()-120000);
     if(delayed) this.store.queue(delayed.dm,'sidebar-wait:'+delayed.request,

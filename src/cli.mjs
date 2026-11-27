@@ -8,12 +8,12 @@ import { Codex } from './codex.mjs';
 import { dingChannel, feishuChannel } from './platforms.mjs';
 import { platformEnv } from './feishu-hub.mjs';
 import { Relay } from './relay.mjs';
-import { checkDesktopThread, THREAD_ID } from './desktop.mjs';
+import { checkDesktopThread, THREAD_ID, wakeDispatcher } from './desktop.mjs';
 import { bindDesktop, withHistoryReader } from './bind-desktop.mjs';
 import { OrdinaryGroups } from './dingtalk-ordinary.mjs';
 import { DingGroups } from './dingtalk-groups.mjs';
 import { GroupRetirement,desktopArchiveClock,ownerDismissal } from './dingtalk-retirement.mjs';
-import { sessionSettings } from './session-settings.mjs';
+import { sessionSettings,sessionMetrics } from './session-settings.mjs';
 import { DesktopLifecycle } from './lifecycle.mjs';
 import { ProgressCards } from './progress.mjs';
 import { cardReply,commandCardReply } from './dingtalk-cards.mjs';
@@ -158,6 +158,8 @@ async function main() {
   const groups = settings && new DingGroups(store,env,settings,[...routes]);
   const relay = new Relay(routes,store,rpc);
   relay.groups=groups;
+  const dingAdapter=adapters.get('dingtalk');
+  if(dingAdapter) dingAdapter.sessionMetrics=r=>sessionMetrics(relay,r);
   const ordinary=settings?.ordinaryMessagesSince && new OrdinaryGroups(store,groups,stateDir);
   const lifecycle=new DesktopLifecycle(store);
   const progress=adapters.has('dingtalk') && new ProgressCards(store,adapters.get('dingtalk'),rpc);
@@ -276,7 +278,7 @@ async function main() {
       workers.push((async()=>{
         let nextScan=0,nextTitleSync=0;
         while(!stopping) {
-          await groups.dispatchLaunch((id,body)=>relay.enqueue(codexBin,id,body));
+          await groups.dispatchLaunch((id,body)=>relay.enqueue(codexBin,id,body),wakeDispatcher);
           if(Date.now()>=nextScan || groups.awaitingDesktop()) {
             nextScan=Date.now()+15000;
             try { await groups.discover(rpc); }

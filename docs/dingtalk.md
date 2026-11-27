@@ -27,6 +27,8 @@
 | 状态和进度 | `DINGTALK_DISPLAY_TEMPLATE_ID` | [展示卡 JSON](https://github.com/soimy/openclaw-channel-dingtalk/blob/8a73a59fd8513a89e5f2219adaec61c7c4ceab9a/docs/assets/card-template-v2.json) |
 | 操作、选择和审批 | `DINGTALK_FORM_TEMPLATE_ID` | [交互表单 JSON](https://github.com/soimy/openclaw-channel-dingtalk/blob/8a73a59fd8513a89e5f2219adaec61c7c4ceab9a/docs/assets/dingtalk-ask-user-card-template.json) |
 
+展示卡的页脚使用 `statusLine`。要在交互表单中显示同样的页脚，在表单模板的最后一个按钮下方添加基础文本，绑定新增的字符串变量 `sessionFooter`，文字样式选择脚注。发布企业模板后，将模板 ID 填入 `DINGTALK_FORM_TEMPLATE_ID`。
+
 ## 群主渠道和免 @ 输入
 
 1. 在选择的钉钉组织中为应用配置专用 CLI 渠道，仅将实际群主加入可用成员。如果组织启用了「通过 CLI 访问个人数据」准入，先由管理员批准。使用自建应用本机登录时，在应用安全设置登记所用的 OAuth 回调，已验证的本机组合是 `http://127.0.0.1` 和 `https://login.dingtalk.com`。身份授权 `openid` 和 `corpid` 用于确认账号和组织，业务权限仍按上表分别启用。

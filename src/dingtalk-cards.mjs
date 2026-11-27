@@ -14,6 +14,12 @@ export function displayCard(text, finished, label) {
     blockList:JSON.stringify([{type:0,markdown:text}]),statusLine:label || (finished?'Codex · 处理结束':'Codex · 处理中'),
     flowStatus:finished?'3':'2',hasAction:'false'}};
 }
+// Work on a copy so a retry or in-place update never appends a second footer.
+export function withSessionMetrics(card,metrics) {
+  const field=typeof card.params.question_desc==='string'?'sessionFooter':'statusLine';
+  return {...card,params:{...card.params,[field]:metrics.footer}};
+}
+
 export function actionForm(action,title,text,submit,fields,options) {
   return {action,options,card:{template:questionTemplate,params:{question_id:action,question_title:title,
     question_desc:text,card_status:'pending',form_btn_text:submit,selected_text:'',selected_values:'[]',

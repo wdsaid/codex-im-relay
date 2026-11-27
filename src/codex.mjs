@@ -62,10 +62,10 @@ export class Codex {
     this.send({ method: 'initialized', params: {} });
   }
   send(message) { this.ws.send(JSON.stringify(message)); }
-  request(method, params) {
+  request(method, params, timeout=60000) {
     const id = ++this.seq;
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { this.pending.delete(id); reject(Error(method + ' 超时')); }, 60000);
+      const timer = setTimeout(() => { this.pending.delete(id); reject(Error(method + ' 超时')); }, timeout);
       this.pending.set(id, {
         resolve: x => { clearTimeout(timer); resolve(x); },
         reject: e => { clearTimeout(timer); reject(e); }

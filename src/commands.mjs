@@ -1,5 +1,5 @@
 import { groupMenu,skillMenu } from './dingtalk-shortcuts.mjs';
-import { sessionSettings,settingsCommand } from './session-settings.mjs';
+import { sessionSettings,settingsCommand,sessionMetrics } from './session-settings.mjs';
 import { bindingAction } from './pause.mjs';
 const help = new Set(['/','/help','操作','帮助']);
 const status = new Set(['/status','状态']);
@@ -49,10 +49,8 @@ export async function readCommand(relay, r, text, sender, msg) {
       return ['可用技能 · '+matches.length+' 个',...matches.slice(0,40),...(matches.length>40?['发送「技能 关键词」缩小范围。']:[])].join('\n');
     }
     if (['上下文','/context'].includes(command)) {
-      const {thread}=await relay.rpc.request('thread/read',{threadId:r.id});
-      const usage=relay.usage?.get(r.id);
-      return [r.name,thread.model?'模型 '+thread.model:null,thread.reasoningEffort?'推理强度 '+thread.reasoningEffort:null,
-        usage?.last ? '最近一轮输入 '+usage.last.inputTokens+' tokens；上下文窗口 '+(usage.modelContextWindow ?? '未知') : '当前连接尚无上下文计数。'].filter(Boolean).join('\n');
+      const metrics=await sessionMetrics(relay,r);
+      return [r.name,metrics.settings,metrics.context].join('\n\n');
     }
     if(['模型','/models'].includes(command)) {
       const {data}=await relay.rpc.request('model/list',{limit:100});

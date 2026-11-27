@@ -88,7 +88,7 @@ export async function applyDesktopSettings(id, patch, thread) {
 
 // Native settings and turn events expose the speed tier and permission profile.
 // Look only at the recent tail of the rollout returned for this exact thread.
-export async function recordedSettings(thread) {
+export async function recordedSettings(thread, usageOnly=false) {
   const result={};
   if(!thread.path || !THREAD_ID.test(thread.id)) return result;
   const {open}=await import('node:fs/promises');
@@ -105,6 +105,14 @@ export async function recordedSettings(thread) {
       const lines=(buf.toString('latin1',0,bytesRead)+tail).split('\n');
       tail=start?lines.shift():'';end=start;
       for(let i=lines.length-1;i>=0;i--) {
+        if(usageOnly) {
+          if(!lines[i].includes('"token_count"')) continue;
+          let event;try {event=JSON.parse(lines[i]);} catch {continue;}
+          if(event.type!=='event_msg' || event.payload?.type!=='token_count') continue;
+          const info=event.payload.info;
+          if(!info?.last_token_usage) continue;
+          return {last:{totalTokens:info.last_token_usage.total_tokens},modelContextWindow:info.model_context_window};
+        }
         if(!lines[i].includes('"thread_settings_applied"') && !lines[i].includes('"turn_context"')) continue;
         let event;try {event=JSON.parse(lines[i]);} catch {continue;}
         const p=event.payload;
